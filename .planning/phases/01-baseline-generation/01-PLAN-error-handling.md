@@ -2,16 +2,16 @@
 phase: 01-baseline-generation
 plan: 06
 type: execute
-wave: 3
+wave: 4
 depends_on:
   - "01-04"
+  - "01-05"
 files_modified:
   - src/generation_worker.py
   - src/ui/concept_browser.py
 autonomous: true
 requirements:
   - API-02
-  - API-03
 must_haves:
   truths:
     - "A RateLimitError from DALL-E shows a countdown timer in the status bar and retries automatically"

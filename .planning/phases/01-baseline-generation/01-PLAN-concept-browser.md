@@ -49,7 +49,7 @@ must_haves:
       pattern: "result_queue\\.put"
     - from: "app._poll_queue"
       to: "ConceptBrowserFrame.update_tile"
-      via: "browser_frame.update_tile(index, pixel_art_image, revised_prompt)"
+      via: "browser_frame.update_tile(index, pixel_art, revised_prompt, master_bytes, master_size, master_mode)"
       pattern: "update_tile"
 ---
 
@@ -136,10 +136,16 @@ src/generation_worker.py exports:
 
 src/ui/concept_browser.py exports:
   class ConceptBrowserFrame(ctk.CTkFrame):
+    tile_images: list[Image.Image | None]        # length 5; pixel_art per tile (or None)
+    tile_master_bytes: list[bytes | None]         # length 5; raw master image bytes (or None)
+    tile_master_sizes: list[tuple[int,int] | None]# length 5; master image size (or None)
+    tile_master_modes: list[str | None]           # length 5; master image mode e.g. "RGBA" (or None)
     def __init__(self, master, app: SpriteMakerApp, worker: GenerationWorker,
                  on_baseline_lock: Callable[[int], None])
-    def update_tile(self, index: int, pixel_art: Image.Image, revised_prompt: str) -> None
-      # Called from main thread (via _poll_queue); updates tile display
+      # Initialize all four storage lists to [None]*5 in __init__
+    def update_tile(self, index: int, pixel_art: Image.Image, revised_prompt: str,
+                    master_bytes: bytes, master_size: tuple[int,int], master_mode: str) -> None
+      # Called from main thread (via _poll_queue); updates tile display and stores master data
     def set_generating_state(self, is_generating: bool) -> None
       # Disables/enables controls during generation
     def get_selected_index(self) -> int | None
@@ -187,13 +193,11 @@ src/ui/concept_browser.py exports:
     generate_5_more(selected_image, grid_size):
     - Encodes selected_image (PIL Image) to base64 PNG:
       buf = io.BytesIO(); selected_image.save(buf, "PNG"); b64 = base64.b64encode(buf.getvalue()).decode()
-    - Calls openai client.chat.completions.create with model="gpt-4o", messages=[
-        {"role": "user", "content": [
-          {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}},
-          {"type": "text", "text": "You are a pixel art style analyst for a 2D game sprite tool. Analyze this pixel art sprite and write a DALL-E 3 image generation prompt (max 200 words) that would generate 5 similar sprites. Focus on: character type, color palette description, clothing/accessories, body proportions, art style. Frame it as a game asset generation request. Return only the prompt, no preamble."}
-        ]}
-      ])
-    - Extracts new_prompt = response.choices[0].message.content.strip()
+    - Calls self.dalle_client.vision_prompt(b64, instruction) where instruction is:
+      "You are a pixel art style analyst for a 2D game sprite tool. Analyze this pixel art sprite and write a DALL-E 3 image generation prompt (max 200 words) that would generate 5 similar sprites. Focus on: character type, color palette description, clothing/accessories, body proportions, art style. Frame it as a game asset generation request. Return only the prompt, no preamble."
+    - vision_prompt() is defined on DalleClient (Plan 01); do NOT instantiate a bare openai
+      client here — use self.dalle_client exclusively
+    - Stores the returned string as new_prompt
     - Puts {"type": "vision_prompt_ready", "new_prompt": new_prompt} into result_queue
     - Then calls generate_5(new_prompt, grid_size) immediately (on same background thread)
 
@@ -275,14 +279,24 @@ src/ui/concept_browser.py exports:
     - Shows same cost confirm dialog (same copy)
     - On confirm: calls app._dispatch_api_call(worker.generate_5_more, self.get_selected_image(), self.get_grid_size())
 
-    update_tile(index, pixel_art, revised_prompt):
+    update_tile(index, pixel_art, revised_prompt, master_bytes, master_size, master_mode):
     - Creates CTkImage(light_image=pixel_art, dark_image=pixel_art, size=(256,256))
     - Updates tile CTkLabel with image=ctk_image, text=""
-    - Updates revised_prompt CTkLabel text (truncate to 80 chars + "..." if longer)
-    - Stores pixel_art in self.tile_images[index] for later retrieval
+    - Updates revised_prompt CTkLabel: use CTkLabel(wraplength=256, max_lines=2) so long
+      prompts wrap naturally — do NOT truncate to a fixed character count
+    - Stores pixel_art in self.tile_images[index]
+    - Stores master_bytes in self.tile_master_bytes[index]
+    - Stores master_size in self.tile_master_sizes[index]
+    - Stores master_mode in self.tile_master_modes[index]
+    All four storage lists are initialized to [None]*5 in __init__ before any tiles load.
 
     poll_queue result handling (add to app._poll_queue in src/app.py):
-    - "tile_result": call browser_frame.update_tile(index, pixel_art, revised_prompt);
+    - "tile_result": call browser_frame.update_tile(
+          index, pixel_art, revised_prompt,
+          master_bytes=msg["master_bytes"],
+          master_size=msg["master_size"],
+          master_mode=msg["master_mode"]
+        );
       update session_cost += cost; update status bar left label "Session cost: $X.XX";
       update status bar right "Generating image {done_count} of 5..."
     - "generation_complete": call browser_frame.set_generating_state(False);
@@ -305,7 +319,7 @@ src/ui/concept_browser.py exports:
     Session cost formatting: always display as "$X.XX" (2 decimal places). Initialize to "$0.00".
   </action>
   <verify>
-    <automated>cd "C:\Users\yosef wolf\Desktop\sprite_maker" && python -c "from src.ui.concept_browser import ConceptBrowserFrame; print('import OK')"</automated>
+    <automated>cd "C:\Users\yosef wolf\Desktop\sprite_maker" && python -c "from src.ui.concept_browser import ConceptBrowserFrame; import inspect; src = inspect.getsource(ConceptBrowserFrame); assert 'tile_images' in src, 'tile_images missing'; assert 'grab_set' in src, 'grab_set missing (cost dialog not modal)'; assert '256' in src, 'tile size 256 missing'; assert 'wraplength' in src, 'wraplength missing on revised_prompt label'; assert 'max_lines' in src, 'max_lines missing on revised_prompt label'; print('structural PASS')"</automated>
   </verify>
   <acceptance_criteria>
     - ConceptBrowserFrame imports without error
@@ -321,7 +335,7 @@ src/ui/concept_browser.py exports:
     - update_tile creates CTkImage with size=(256,256) — grep confirms "size=(256, 256)"
       or "size=(256,256)"
     - Session cost in status bar formatted as "$X.XX" with 2 decimal places
-    - revised_prompt display truncates at 80 characters
+    - revised_prompt CTkLabel uses wraplength=256 and max_lines=2 (no hard character truncation)
     - Running python main.py opens the full concept browser view (no crash, no import error)
   </acceptance_criteria>
   <done>

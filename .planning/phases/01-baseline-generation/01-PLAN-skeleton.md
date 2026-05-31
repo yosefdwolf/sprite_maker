@@ -98,12 +98,17 @@ src/api_client.py exports:
     def download_image(self, url: str) -> bytes
       # Downloads image bytes via requests.get over HTTPS. Raises ValueError if
       # Content-Type is not image/*.
+    def vision_prompt(self, image_b64: str, instruction: str) -> str
+      # Calls GPT-4o with the base64-encoded PNG and instruction text.
+      # Returns the text response (new DALL-E prompt) stripped of whitespace.
+      # Uses model="gpt-4o", messages with image_url content block.
 
 src/app.py exports:
   class SpriteMakerApp(ctk.CTk):
     result_queue: queue.Queue
     executor: ThreadPoolExecutor
     session_cost: float
+    dalle_client: DalleClient  # Persistent instance; set in __init__ via self.dalle_client = DalleClient(api_key)
     def _poll_queue(self) -> None
       # Called via self.after(100, self._poll_queue). Drains result_queue.
     def _dispatch_api_call(self, fn: Callable, *args) -> None
@@ -184,6 +189,13 @@ src/app.py exports:
     - download_image calls requests.get(url, timeout=30) with stream=False, checks
       response.headers["Content-Type"].startswith("image/"), raises ValueError if not,
       returns response.content as bytes
+    - vision_prompt(image_b64, instruction): calls client.chat.completions.create(
+        model="gpt-4o",
+        messages=[{"role": "user", "content": [
+          {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{image_b64}"}},
+          {"type": "text", "text": instruction}
+        ]}]
+      ) and returns response.choices[0].message.content.strip()
     - Do NOT log or print the api_key anywhere in this file
 
     Create src/app.py implementing SpriteMakerApp as specified in the interfaces block.
@@ -194,6 +206,10 @@ src/app.py exports:
     - Creates self.result_queue = queue.Queue()
     - Creates self.executor = concurrent.futures.ThreadPoolExecutor(max_workers=6)
     - session_cost: float = 0.0
+    - Accepts api_key: str as constructor argument and creates
+      self.dalle_client = DalleClient(api_key) as a persistent instance attribute.
+      Store api_key as self.api_key as well so Plan 03 (API key setup) can update it.
+      Both attributes are set in __init__ before the window is shown.
     - Skeleton UI: a CTkLabel status_label at the top showing "Ready", and a CTkButton
       "Test API" that calls _dispatch_api_call
     - _dispatch_api_call(fn, *args): calls self.executor.submit(fn, *args); the submitted
