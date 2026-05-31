@@ -71,11 +71,29 @@
 
 ## Traceability
 
-| Requirement | Phase |
-|-------------|-------|
-| LIB-01 – LIB-04 | TBD — roadmap |
-| BASE-01 – BASE-05 | TBD — roadmap |
-| PIX-01 – PIX-04 | TBD — roadmap |
-| ANIM-01 – ANIM-05 | TBD — roadmap |
-| EXP-01 – EXP-02 | TBD — roadmap |
-| API-01 – API-04 | TBD — roadmap |
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| BASE-01 | Phase 1 — Baseline Generation | Pending |
+| BASE-02 | Phase 1 — Baseline Generation | Pending |
+| BASE-03 | Phase 1 — Baseline Generation | Pending |
+| BASE-04 | Phase 1 — Baseline Generation | Pending |
+| BASE-05 | Phase 1 — Baseline Generation | Pending |
+| PIX-01 | Phase 1 — Baseline Generation | Pending |
+| PIX-02 | Phase 1 — Baseline Generation | Pending |
+| PIX-04 | Phase 1 — Baseline Generation | Pending |
+| API-01 | Phase 1 — Baseline Generation | Pending |
+| API-02 | Phase 1 — Baseline Generation | Pending |
+| API-03 | Phase 1 — Baseline Generation | Pending |
+| API-04 | Phase 1 — Baseline Generation | Pending |
+| ANIM-01 | Phase 2 — Animation Pipeline & Export | Pending |
+| ANIM-02 | Phase 2 — Animation Pipeline & Export | Pending |
+| ANIM-03 | Phase 2 — Animation Pipeline & Export | Pending |
+| ANIM-04 | Phase 2 — Animation Pipeline & Export | Pending |
+| ANIM-05 | Phase 2 — Animation Pipeline & Export | Pending |
+| PIX-03 | Phase 2 — Animation Pipeline & Export | Pending |
+| EXP-01 | Phase 2 — Animation Pipeline & Export | Pending |
+| EXP-02 | Phase 2 — Animation Pipeline & Export | Pending |
+| LIB-01 | Phase 3 — Project Library | Pending |
+| LIB-02 | Phase 3 — Project Library | Pending |
+| LIB-03 | Phase 3 — Project Library | Pending |
+| LIB-04 | Phase 3 — Project Library | Pending |
