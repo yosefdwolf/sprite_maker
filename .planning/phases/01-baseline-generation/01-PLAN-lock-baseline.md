@@ -2,7 +2,7 @@
 phase: 01-baseline-generation
 plan: 05
 type: execute
-wave: 3
+wave: 4
 depends_on:
   - "01-04"
 files_modified:

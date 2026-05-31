@@ -140,6 +140,8 @@ src/ui/concept_browser.py exports:
     tile_master_bytes: list[bytes | None]         # length 5; raw master image bytes (or None)
     tile_master_sizes: list[tuple[int,int] | None]# length 5; master image size (or None)
     tile_master_modes: list[str | None]           # length 5; master image mode e.g. "RGBA" (or None)
+    tile_revised_prompts: list[str | None]         # length 5; revised prompt per tile (or None)
+    original_prompt: str                           # the last user-entered prompt
     def __init__(self, master, app: SpriteMakerApp, worker: GenerationWorker,
                  on_baseline_lock: Callable[[int], None])
       # Initialize all four storage lists to [None]*5 in __init__
@@ -288,7 +290,16 @@ src/ui/concept_browser.py exports:
     - Stores master_bytes in self.tile_master_bytes[index]
     - Stores master_size in self.tile_master_sizes[index]
     - Stores master_mode in self.tile_master_modes[index]
-    All four storage lists are initialized to [None]*5 in __init__ before any tiles load.
+    - Stores revised_prompt in self.tile_revised_prompts[index]
+    All five storage lists are initialized to [None]*5 in __init__ before any tiles load.
+    In __init__, add:
+    - self.tile_images: list = [None]*5
+    - self.tile_master_bytes: list = [None]*5
+    - self.tile_master_sizes: list = [None]*5
+    - self.tile_master_modes: list = [None]*5
+    - self.tile_revised_prompts: list = [None]*5
+    - self.original_prompt: str = ""
+    Also store the prompt in _on_generate_clicked: self.original_prompt = prompt_entry.get().strip()
 
     poll_queue result handling (add to app._poll_queue in src/app.py):
     - "tile_result": call browser_frame.update_tile(

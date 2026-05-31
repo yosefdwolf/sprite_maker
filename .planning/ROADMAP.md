@@ -21,14 +21,28 @@
 3. User clicks "5 more like this" on any option and receives 5 new variants; the DALL-E revised prompt is visible for each result
 4. User picks a grid size (32x32, 64x64, etc.), locks one image as the baseline, and the pixel art output has hard edges with no anti-aliasing blur
 5. The running session cost updates in the UI after every API call, and the locked baseline plus its high-res master are saved to disk in the project folder
-**Plans:** 6 plans
-Plans:
+**Plans:** 6 plans in 5 waves
+
+**Wave 1** *(independent — run in parallel)*
 - [ ] 01-PLAN-skeleton.md — Walking skeleton: project folder layout, DalleClient, threading scaffold
 - [ ] 01-PLAN-pixel-pipeline.md — PixelConverter + PaletteExtractor: NEAREST downscale, LAB palette lock
+
+**Wave 2** *(blocked on Wave 1)*
 - [ ] 01-PLAN-api-key-setup.md — API key first-run setup screen and ~/.env persistence
+
+**Wave 3** *(blocked on Wave 2)*
 - [ ] 01-PLAN-concept-browser.md — Concept browser: 5 tiles, progressive reveal, 5-more-like-this, cost dialog
+
+**Wave 4** *(blocked on Wave 3)*
 - [ ] 01-PLAN-lock-baseline.md — Lock baseline flow: project name dialog, save to disk, UI locked state
+
+**Wave 5** *(blocked on Wave 4)*
 - [ ] 01-PLAN-error-handling.md — Rate limit retry with countdown + API error display
+
+**Cross-cutting constraints:**
+- All OpenAI API calls MUST use ThreadPoolExecutor + queue.Queue — never on main thread
+- LAB-space palette matching (not RGB) in all palette operations
+- Alpha-threshold pass before NEAREST downscale in all pixel art conversion
 **UI hint:** yes
 
 ### Phase 2: Animation Pipeline & Export
@@ -64,6 +78,6 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Baseline Generation | 0/6 | Not started | - |
+| 1. Baseline Generation | 0/6 | Planned | - |
 | 2. Animation Pipeline & Export | 0/? | Not started | - |
 | 3. Project Library | 0/? | Not started | - |
